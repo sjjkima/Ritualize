@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ritualize — Daily Routine Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* ── Reset ─────────────────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+/* ── Tokens ─────────────────────────────────────────────────────────── */
+:root{
+  --bg:#f5f4f0;
+  --surface:#ffffff;
+  --surface2:#f9f8f6;
+  --border:rgba(0,0,0,0.08);
+  --border-hover:rgba(0,0,0,0.15);
+  --text:#1a1916;
+  --text-muted:#9e9b94;
+  --text-dim:#6b6860;
+  --accent:#5b4fcf;
+  --accent-light:rgba(91,79,207,0.09);
+  --accent-glow:rgba(91,79,207,0.22);
+  --green:#17956a;
+  --green-light:rgba(23,149,106,0.09);
+  --green-glow:rgba(23,149,106,0.22);
+  --amber:#c96a00;
+  --amber-light:rgba(201,106,0,0.09);
+  --red-light:rgba(220,38,38,0.07);
+  --blue:#1d6fce;
+  --blue-light:rgba(29,111,206,0.09);
+  --blue-glow:rgba(29,111,206,0.22);
+  --radius:16px;
+  --radius-sm:10px;
+  --radius-xs:6px;
+  --t:0.2s;
+  --ease:cubic-bezier(0.4,0,0.2,1);
+  --spring:cubic-bezier(0.34,1.56,0.64,1);
+  --shadow:0 2px 8px rgba(0,0,0,0.06),0 1px 3px rgba(0,0,0,0.04);
+  --shadow-md:0 6px 24px rgba(0,0,0,0.09),0 2px 6px rgba(0,0,0,0.05);
+  --shadow-lg:0 12px 48px rgba(0,0,0,0.12),0 4px 12px rgba(0,0,0,0.07);
+}
+
+html{scroll-behavior:smooth}
+
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 700px 500px at 20% 0%,rgba(91,79,207,0.055) 0%,transparent 60%),
+    radial-gradient(ellipse 500px 400px at 90% 80%,rgba(23,149,106,0.04) 0%,transparent 60%);
+  pointer-events:none;z-index:0;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   LOADING SCREEN
+══════════════════════════════════════════════════════════════════════ */
+#loader{
+  position:fixed;inset:0;z-index:9999;
+  background:linear-gradient(140deg,#3d32b0 0%,#5b4fcf 40%,#8155d4 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;
+  transition:opacity 0.6s var(--ease),visibility 0.6s;
+}
+#loader.hidden{opacity:0;visibility:hidden;pointer-events:none}
+
+/* Pulsing ring behind logo mark */
+.loader-ring{
+  position:relative;
+  width:90px;height:90px;
+  display:flex;align-items:center;justify-content:center;
+}
+.loader-ring::before,.loader-ring::after{
+  content:'';position:absolute;inset:0;
+  border-radius:50%;border:2px solid rgba(255,255,255,0.18);
+  animation:ringPulse 2s ease-in-out infinite;
+}
+.loader-ring::after{animation-delay:0.7s;inset:-12px}
+
+@keyframes ringPulse{
+  0%,100%{transform:scale(1);opacity:0.6}
+  50%{transform:scale(1.06);opacity:0.15}
+}
+
+.loader-mark{
+  width:72px;height:72px;
+  background:rgba(255,255,255,0.18);
+  border:2px solid rgba(255,255,255,0.35);
+  border-radius:20px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;
+  font-size:36px;font-weight:800;
+  color:#fff;letter-spacing:-2px;
+  backdrop-filter:blur(12px);
+  box-shadow:0 8px 40px rgba(0,0,0,0.2);
+  animation:markPop 0.5s var(--spring) both;
+}
+@keyframes markPop{from{opacity:0;transform:scale(0.6)}to{opacity:1;transform:scale(1)}}
+
+/* Logo word with letter-by-letter fade */
+.loader-wordmark{
+  display:flex;align-items:baseline;gap:0;
+  font-family:'Syne',sans-serif;
+  font-size:40px;font-weight:800;
+  color:#fff;letter-spacing:-1.5px;
+  line-height:1;
+}
+.loader-r{
+  opacity:1;
+  animation:rPop 0.4s var(--spring) 0.3s both;
+}
+@keyframes rPop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.loader-letter{
+  display:inline-block;
+  opacity:0;
+  animation:letterIn 0.35s var(--spring) both;
+}
+
+.loader-tagline{
+  font-size:14px;font-weight:400;
+  color:rgba(255,255,255,0.55);
+  letter-spacing:0.08em;text-transform:uppercase;
+  opacity:0;
+  animation:fadeUp 0.5s var(--ease) 1.4s both;
+}
+@keyframes letterIn{
+  from{opacity:0;transform:translateY(6px) skewX(-4deg)}
+  to{opacity:1;transform:translateY(0) skewX(0)}
+}
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(6px)}
+  to{opacity:0.55;transform:translateY(0)}
+}
+
+/* Loading bar */
+.loader-bar-track{
+  width:120px;height:3px;
+  background:rgba(255,255,255,0.12);
+  border-radius:99px;overflow:hidden;
+  opacity:0;
+  animation:fadeUp 0.4s var(--ease) 1.6s both;
+}
+.loader-bar-fill{
+  height:100%;
+  background:rgba(255,255,255,0.6);
+  border-radius:99px;
+  animation:barLoad 1.4s var(--ease) 1.6s both;
+}
+@keyframes barLoad{from{width:0}to{width:100%}}
+
+/* ══════════════════════════════════════════════════════════════════════
+   APP SHELL
+══════════════════════════════════════════════════════════════════════ */
+.app{
+  position:relative;z-index:1;
+  max-width:660px;margin:0 auto;
+  padding:0 20px 80px;
+  opacity:0;transform:translateY(12px);
+  transition:opacity 0.5s var(--ease),transform 0.5s var(--ease);
+}
+.app.visible{opacity:1;transform:translateY(0)}
+
+/* ── Quote Hero ── */
+.quote-hero{
+  background:linear-gradient(140deg,#4f43c0 0%,#6f5de0 45%,#9166e0 100%);
+  border-radius:0 0 26px 26px;
+  padding:40px 28px 32px;
+  margin:0 -20px 28px;
+  position:relative;overflow:hidden;
+  box-shadow:0 8px 40px rgba(79,67,192,0.28),0 2px 8px rgba(79,67,192,0.18);
+}
+.quote-hero::before{
+  content:'';position:absolute;top:-80px;right:-60px;
+  width:300px;height:300px;background:rgba(255,255,255,0.07);
+  border-radius:50%;pointer-events:none;
+}
+.quote-hero::after{
+  content:'';position:absolute;bottom:-100px;left:-70px;
+  width:260px;height:260px;background:rgba(255,255,255,0.04);
+  border-radius:50%;pointer-events:none;
+}
+.qh-top{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:26px;position:relative;z-index:1;
+}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{
+  width:36px;height:36px;
+  background:rgba(255,255,255,0.18);
+  border:1.5px solid rgba(255,255,255,0.32);
+  border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-size:17px;font-weight:800;
+  color:#fff;letter-spacing:-1px;
+}
+.logo-name{
+  font-family:'Syne',sans-serif;font-size:18px;font-weight:700;
+  color:rgba(255,255,255,0.96);letter-spacing:-0.3px;
+}
+.header-date{text-align:right}
+.date-day{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:rgba(255,255,255,0.95)}
+.date-full{font-size:12px;color:rgba(255,255,255,0.55);margin-top:2px}
+.qh-body{position:relative;z-index:1}
+.qh-tag{
+  display:inline-flex;align-items:center;gap:5px;
+  background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.2);
+  border-radius:99px;padding:4px 11px;
+  font-size:11px;font-weight:600;color:rgba(255,255,255,0.85);
+  letter-spacing:0.07em;text-transform:uppercase;margin-bottom:14px;
+}
+.qh-icon{font-size:30px;display:block;margin-bottom:10px;line-height:1}
+.qh-text{
+  font-size:16.5px;font-style:italic;font-weight:400;
+  color:rgba(255,255,255,0.93);line-height:1.65;max-width:520px;
+}
+.qh-author{
+  margin-top:10px;font-size:12px;font-weight:500;
+  color:rgba(255,255,255,0.5);letter-spacing:0.04em;
+}
+.qh-daynum{
+  position:absolute;bottom:32px;right:28px;
+  font-family:'Syne',sans-serif;font-size:64px;font-weight:800;
+  color:rgba(255,255,255,0.07);line-height:1;
+  pointer-events:none;letter-spacing:-3px;z-index:0;
+}
+
+/* ── Stats ── */
+.stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:22px}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px 16px 14px;display:flex;flex-direction:column;gap:4px;
+  box-shadow:var(--shadow);
+  transition:transform var(--t) var(--ease),box-shadow var(--t) var(--ease);cursor:default;
+}
+.stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.stat-label{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.09em;color:var(--text-muted)}
+.stat-value{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;letter-spacing:-1.2px;line-height:1;color:var(--text)}
+.stat-value.c-accent{color:var(--accent)}
+.stat-value.c-green{color:var(--green)}
+.stat-value.c-amber{color:var(--amber)}
+.stat-sub{font-size:11px;color:var(--text-muted);margin-top:1px}
+
+/* ── Progress ── */
+.progress-section{margin-bottom:24px}
+.progress-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.progress-label{font-size:13px;font-weight:500;color:var(--text-dim)}
+.progress-pct{font-family:'Syne',sans-serif;font-size:14px;font-weight:800;color:var(--accent);letter-spacing:-0.3px}
+.progress-track{height:6px;background:#e8e6e1;border-radius:99px;position:relative;}
+.progress-fill{
+  height:100%;background:linear-gradient(90deg,var(--accent),#9166e0);
+  border-radius:99px;transition:width 0.7s var(--ease);position:relative;min-width:0;
+}
+.progress-dot{
+  position:absolute;right:-5px;top:50%;transform:translateY(-50%);
+  width:12px;height:12px;background:#fff;
+  border:2px solid var(--accent);border-radius:50%;
+  box-shadow:0 0 0 3px var(--accent-glow);opacity:0;transition:opacity var(--t) var(--ease);
+}
+.progress-fill.active .progress-dot{opacity:1}
+
+/* ── Section header ── */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.section-title{font-family:'Syne',sans-serif;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted)}
+.count-pill{
+  font-size:11.5px;color:var(--text-muted);background:var(--surface);
+  padding:3px 10px;border-radius:99px;border:1px solid var(--border);box-shadow:var(--shadow);
+}
+
+/* ── Completion Banner ── */
+.done-banner{
+  display:none;align-items:center;gap:14px;
+  background:linear-gradient(135deg,rgba(23,149,106,0.08),rgba(23,149,106,0.04));
+  border:1.5px solid rgba(23,149,106,0.22);border-radius:var(--radius);
+  padding:18px 20px;margin-bottom:12px;animation:popIn 0.4s var(--spring) both;
+}
+.done-banner.visible{display:flex}
+@keyframes popIn{from{opacity:0;transform:scale(0.95) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.done-banner-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--green)}
+.done-banner-sub{font-size:12.5px;color:var(--text-dim);margin-top:2px}
+
+/* ── Empty State ── */
+.empty-state{display:none;flex-direction:column;align-items:center;padding:44px 20px;text-align:center;gap:10px}
+.empty-state.visible{display:flex}
+.empty-icon{font-size:40px;opacity:0.35}
+.empty-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--text-dim)}
+.empty-sub{font-size:13px;color:var(--text-muted)}
+
+/* ── Task List ── */
+.task-list{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+
+.task-item{
+  display:flex;align-items:flex-start;gap:12px;
+  padding:14px 16px;
+  background:var(--surface);
+  border:1.5px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  animation:slideIn 0.22s var(--ease) both;
+  transition:border-color var(--t) var(--ease),box-shadow var(--t) var(--ease),
+             background var(--t) var(--ease),transform var(--t) var(--ease);
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.task-item:hover{border-color:var(--border-hover);box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.task-item.completed{background:var(--surface2);border-color:rgba(23,149,106,0.14)}
+.task-item.dragging{opacity:0.4;transform:scale(0.98)}
+.task-item.drag-over{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+.task-item.removing{animation:slideOut 0.2s var(--ease) both;pointer-events:none}
+@keyframes slideOut{to{opacity:0;transform:translateX(18px)}}
+
+/* Drag handle */
+.drag-handle{
+  flex-shrink:0;color:var(--text-muted);opacity:0;cursor:grab;
+  display:flex;align-items:center;padding-top:1px;
+  transition:opacity var(--t) var(--ease);
+}
+.drag-handle:active{cursor:grabbing}
+.task-item:hover .drag-handle{opacity:0.7}
+
+/* Checkbox */
+.cb-wrap{flex-shrink:0;width:22px;height:22px;position:relative;cursor:pointer;margin-top:1px}
+.cb-wrap input{position:absolute;opacity:0;width:100%;height:100%;cursor:pointer;z-index:2;margin:0}
+.cb-box{
+  width:22px;height:22px;
+  border:1.8px solid #c8c4bd;border-radius:7px;background:#fff;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color var(--t) var(--ease),background var(--t) var(--ease),
+             transform 0.18s var(--spring),box-shadow var(--t) var(--ease);
+  pointer-events:none;
+}
+.cb-wrap:hover .cb-box{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-light)}
+.cb-wrap input:checked ~ .cb-box{
+  background:var(--green);border-color:var(--green);
+  transform:scale(0.88);box-shadow:0 0 0 3px var(--green-light),0 2px 10px var(--green-glow);
+}
+.cb-check{
+  opacity:0;transform:scale(0.4) rotate(-15deg);pointer-events:none;
+  transition:opacity 0.15s var(--ease),transform 0.22s var(--spring);
+}
+.cb-wrap input:checked ~ .cb-box .cb-check{opacity:1;transform:scale(1) rotate(0deg)}
+
+/* Task textarea — KEY FIX: explicit color + min-height */
+.task-text{
+  flex:1;min-width:0;
+  font-family:'DM Sans',sans-serif;
+  font-size:14.5px;
+  font-weight:400;
+  line-height:1.5;
+  color:#1a1916;          /* hardcoded so nothing can override it */
+  border:none;
+  background:transparent;
+  outline:none;
+  resize:none;
+  overflow:hidden;
+  padding:0;
+  cursor:text;
+  min-height:22px;         /* guarantees visibility even before autoH */
+  height:auto;
+  display:block;
+}
+.task-text::placeholder{color:#9e9b94}
+.task-item.completed .task-text{
+  color:#9e9b94;
+  text-decoration:line-through;
+  text-decoration-color:rgba(0,0,0,0.2);
+}
+
+/* Delete button */
+.del-btn{
+  flex-shrink:0;opacity:0;background:none;border:none;cursor:pointer;
+  color:var(--text-muted);padding:3px 5px;border-radius:var(--radius-xs);
+  display:flex;align-items:center;justify-content:center;margin-top:1px;
+  transition:opacity var(--t) var(--ease),color var(--t) var(--ease),background var(--t) var(--ease);
+}
+.del-btn:hover{color:#dc2626;background:var(--red-light)}
+.task-item:hover .del-btn{opacity:1}
+
+/* ── Add Task ── */
+.add-wrap{margin-bottom:28px}
+.add-row{
+  display:flex;align-items:center;gap:10px;
+  padding:13px 16px;background:var(--surface);
+  border:1.5px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  transition:border-color var(--t) var(--ease),box-shadow var(--t) var(--ease);
+}
+.add-row:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-light),var(--shadow-md)}
+.add-icon{flex-shrink:0;color:var(--text-muted);display:flex;align-items:center;transition:color var(--t) var(--ease)}
+.add-row:focus-within .add-icon{color:var(--accent)}
+.add-input{
+  flex:1;background:none;border:none;outline:none;
+  font-family:'DM Sans',sans-serif;font-size:14.5px;font-weight:400;
+  color:#1a1916;caret-color:var(--accent);
+}
+.add-input::placeholder{color:var(--text-muted)}
+.add-btn{
+  flex-shrink:0;background:var(--accent);border:none;border-radius:var(--radius-sm);
+  padding:8px 16px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;
+  color:#fff;cursor:pointer;letter-spacing:0.01em;white-space:nowrap;
+  transition:background var(--t) var(--ease),transform var(--t) var(--ease),box-shadow var(--t) var(--ease);
+}
+.add-btn:hover{background:#4a3fb8;transform:translateY(-1px);box-shadow:0 4px 14px rgba(91,79,207,0.3)}
+.add-btn:active{transform:translateY(0)}
+
+/* ── Streak ── */
+.streak-card{
+  display:flex;align-items:center;gap:16px;padding:20px 22px;
+  background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);position:relative;overflow:hidden;
+  transition:border-color var(--t) var(--ease),box-shadow var(--t) var(--ease);
+}
+.streak-card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(201,106,0,0.04),transparent 60%);pointer-events:none;
+}
+.streak-card.hot{border-color:rgba(201,106,0,0.22);box-shadow:0 4px 20px rgba(201,106,0,0.1),var(--shadow)}
+.streak-fire{font-size:32px;flex-shrink:0;filter:drop-shadow(0 2px 8px rgba(201,106,0,0.3));transition:transform 0.3s var(--spring)}
+.streak-card:hover .streak-fire{transform:scale(1.12) rotate(-6deg)}
+.streak-info{flex:1}
+.streak-num{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;letter-spacing:-1.5px;line-height:1;color:var(--amber)}
+.streak-label{font-size:13px;color:var(--text-dim);margin-top:4px}
+.streak-badge{
+  flex-shrink:0;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;
+  padding:5px 12px;border-radius:99px;background:var(--amber-light);color:var(--amber);
+  border:1px solid rgba(201,106,0,0.2);
+}
+
+/* ── Mini Quote ── */
+.mini-quote{
+  display:flex;align-items:flex-start;gap:13px;padding:18px 20px;
+  background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);
+}
+.mini-quote-icon{font-size:22px;flex-shrink:0;margin-top:1px}
+.mini-quote-text{font-size:13.5px;font-style:italic;color:var(--text-dim);line-height:1.6}
+.mini-quote-attr{margin-top:6px;font-size:11.5px;font-weight:600;color:var(--text-muted);letter-spacing:0.03em}
+
+/* ══════════════════════════════════════════════════════════════════════
+   GOALS SECTION
+══════════════════════════════════════════════════════════════════════ */
+.goals-section{margin-top:32px}
+
+.goals-header-card{
+  background:linear-gradient(135deg,#1d6fce 0%,#2d8ff0 60%,#4aaeff 100%);
+  border-radius:var(--radius) var(--radius) 0 0;
+  padding:22px 24px 18px;
+  position:relative;overflow:hidden;
+}
+.goals-header-card::before{
+  content:'';position:absolute;top:-40px;right:-30px;
+  width:160px;height:160px;background:rgba(255,255,255,0.07);
+  border-radius:50%;pointer-events:none;
+}
+.goals-hd-row{display:flex;align-items:center;justify-content:space-between}
+.goals-hd-left{display:flex;align-items:center;gap:10px}
+.goals-hd-icon{
+  width:36px;height:36px;
+  background:rgba(255,255,255,0.18);
+  border:1.5px solid rgba(255,255,255,0.28);
+  border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;
+}
+.goals-hd-title{
+  font-family:'Syne',sans-serif;font-size:17px;font-weight:800;
+  color:#fff;letter-spacing:-0.3px;
+}
+.goals-hd-sub{font-size:12px;color:rgba(255,255,255,0.6);margin-top:2px}
+.goals-count-badge{
+  font-family:'Syne',sans-serif;
+  font-size:22px;font-weight:800;letter-spacing:-0.8px;line-height:1;
+  color:rgba(255,255,255,0.9);
+}
+.goals-count-label{font-size:11px;color:rgba(255,255,255,0.5);text-align:right;margin-top:2px}
+
+/* Goals progress inside header */
+.goals-progress-track{
+  margin-top:16px;height:4px;background:rgba(255,255,255,0.15);border-radius:99px;overflow:hidden;
+}
+.goals-progress-fill{
+  height:100%;background:rgba(255,255,255,0.7);border-radius:99px;
+  transition:width 0.7s var(--ease);
+}
+
+/* Goals body */
+.goals-body{
+  background:var(--surface);
+  border:1.5px solid var(--border);
+  border-top:none;
+  border-radius:0 0 var(--radius) var(--radius);
+  padding:16px;
+  box-shadow:var(--shadow-md);
+}
+
+/* Goal items */
+.goal-list{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+
+.goal-item{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:13px 14px;
+  background:var(--surface2);
+  border:1.5px solid var(--border);
+  border-radius:var(--radius-sm);
+  animation:slideIn 0.22s var(--ease) both;
+  transition:border-color var(--t) var(--ease),box-shadow var(--t) var(--ease),
+             background var(--t) var(--ease),transform var(--t) var(--ease);
+}
+.goal-item:hover{border-color:var(--border-hover);box-shadow:var(--shadow);transform:translateY(-1px)}
+.goal-item.completed{
+  background:#f0f9ff;
+  border-color:rgba(29,111,206,0.14);
+}
+.goal-item.removing{animation:slideOut 0.2s var(--ease) both;pointer-events:none}
+
+/* Goal checkbox */
+.gcb-wrap{flex-shrink:0;width:20px;height:20px;position:relative;cursor:pointer;margin-top:2px}
+.gcb-wrap input{position:absolute;opacity:0;width:100%;height:100%;cursor:pointer;z-index:2;margin:0}
+.gcb-box{
+  width:20px;height:20px;
+  border:1.8px solid #c8c4bd;border-radius:6px;background:#fff;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color var(--t) var(--ease),background var(--t) var(--ease),
+             transform 0.18s var(--spring),box-shadow var(--t) var(--ease);
+  pointer-events:none;
+}
+.gcb-wrap:hover .gcb-box{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-light)}
+.gcb-wrap input:checked ~ .gcb-box{
+  background:var(--blue);border-color:var(--blue);
+  transform:scale(0.88);box-shadow:0 0 0 3px var(--blue-light),0 2px 10px var(--blue-glow);
+}
+.gcb-check{
+  opacity:0;transform:scale(0.4) rotate(-15deg);pointer-events:none;
+  transition:opacity 0.15s var(--ease),transform 0.22s var(--spring);
+}
+.gcb-wrap input:checked ~ .gcb-box .gcb-check{opacity:1;transform:scale(1) rotate(0deg)}
+
+/* Goal content */
+.goal-content{flex:1;min-width:0}
+.goal-text{
+  font-family:'DM Sans',sans-serif;
+  font-size:14px;font-weight:400;line-height:1.5;
+  color:#1a1916;
+  border:none;background:transparent;outline:none;
+  resize:none;overflow:hidden;padding:0;cursor:text;
+  min-height:21px;height:auto;width:100%;display:block;
+}
+.goal-text::placeholder{color:#9e9b94}
+.goal-item.completed .goal-text{
+  color:var(--text-muted);
+  text-decoration:line-through;
+  text-decoration-color:rgba(0,0,0,0.18);
+}
+.goal-meta-row{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.goal-category{
+  font-size:10.5px;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;
+  padding:2px 8px;border-radius:99px;
+  background:var(--blue-light);color:var(--blue);
+  border:1px solid rgba(29,111,206,0.15);
+}
+.goal-date{font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:3px}
+
+/* Goal actions */
+.goal-actions{display:flex;align-items:center;gap:4px;flex-shrink:0;margin-top:2px}
+.goal-del-btn{
+  opacity:0;background:none;border:none;cursor:pointer;
+  color:var(--text-muted);padding:4px;border-radius:var(--radius-xs);
+  display:flex;align-items:center;justify-content:center;
+  transition:opacity var(--t) var(--ease),color var(--t) var(--ease),background var(--t) var(--ease);
+}
+.goal-del-btn:hover{color:#dc2626;background:var(--red-light)}
+.goal-item:hover .goal-del-btn{opacity:1}
+
+/* Goal empty state */
+.goal-empty{
+  display:none;flex-direction:column;align-items:center;padding:30px 20px;
+  text-align:center;gap:8px;
+}
+.goal-empty.visible{display:flex}
+.goal-empty-icon{font-size:32px;opacity:0.3}
+.goal-empty-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text-dim)}
+.goal-empty-sub{font-size:12.5px;color:var(--text-muted)}
+
+/* Goal filter bar */
+.goal-filter-bar{
+  display:flex;gap:6px;flex-wrap:wrap;
+  padding:4px 0 14px;
+  border-bottom:1px solid var(--border);
+  margin-bottom:12px;
+}
+.gf-btn{
+  display:flex;align-items:center;gap:5px;
+  padding:7px 13px;
+  border-radius:99px;
+  border:1.5px solid var(--border);
+  background:var(--surface2);
+  cursor:pointer;
+  font-family:'DM Sans',sans-serif;
+  font-size:12.5px;font-weight:500;
+  color:var(--text-dim);
+  transition:all var(--t) var(--ease);
+  white-space:nowrap;
+}
+.gf-btn:hover:not(.active){
+  border-color:var(--border-hover);
+  background:var(--surface);
+  color:var(--text);
+}
+.gf-btn.active{
+  background:var(--blue-light);
+  border-color:rgba(29,111,206,0.28);
+  color:var(--blue);
+  font-weight:600;
+}
+.gf-icon{font-size:13px;line-height:1}
+.gf-label{line-height:1}
+.gf-count{
+  background:rgba(0,0,0,0.08);
+  color:inherit;
+  font-size:10.5px;font-weight:700;
+  padding:1px 6px;border-radius:99px;
+  min-width:18px;text-align:center;line-height:1.5;
+}
+.gf-btn.active .gf-count{background:rgba(29,111,206,0.15)}
+
+/* Add goal label */
+.add-goal-label{
+  font-size:11px;font-weight:600;
+  text-transform:uppercase;letter-spacing:0.08em;
+  color:var(--text-muted);
+  margin-bottom:8px;
+}
+
+/* Add goal form */
+.add-goal-area{border-top:1px solid var(--border);padding-top:14px}
+
+/* Category picker */
+.cat-picker{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.cat-btn{
+  font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;
+  padding:4px 11px;border-radius:99px;cursor:pointer;border:1.5px solid var(--border);
+  background:var(--surface2);color:var(--text-muted);
+  transition:all var(--t) var(--ease);
+}
+.cat-btn.active{background:var(--blue-light);color:var(--blue);border-color:rgba(29,111,206,0.25)}
+.cat-btn:hover:not(.active){border-color:var(--border-hover);color:var(--text-dim)}
+
+.add-goal-row{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 14px;background:var(--surface2);
+  border:1.5px solid var(--border);border-radius:var(--radius-sm);
+  transition:border-color var(--t) var(--ease),box-shadow var(--t) var(--ease);
+}
+.add-goal-row:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-light)}
+.add-goal-icon{flex-shrink:0;color:var(--text-muted);display:flex;align-items:center;transition:color var(--t) var(--ease)}
+.add-goal-row:focus-within .add-goal-icon{color:var(--blue)}
+.add-goal-input{
+  flex:1;background:none;border:none;outline:none;
+  font-family:'DM Sans',sans-serif;font-size:14px;font-weight:400;
+  color:#1a1916;caret-color:var(--blue);
+}
+.add-goal-input::placeholder{color:var(--text-muted)}
+.add-goal-btn{
+  flex-shrink:0;background:var(--blue);border:none;border-radius:var(--radius-xs);
+  padding:7px 14px;font-family:'DM Sans',sans-serif;font-size:12.5px;font-weight:600;
+  color:#fff;cursor:pointer;white-space:nowrap;
+  transition:background var(--t) var(--ease),transform var(--t) var(--ease),box-shadow var(--t) var(--ease);
+}
+.add-goal-btn:hover{background:#1659a8;transform:translateY(-1px);box-shadow:0 4px 14px rgba(29,111,206,0.3)}
+.add-goal-btn:active{transform:translateY(0)}
+
+/* ── Particle ── */
+.particle{
+  position:fixed;width:5px;height:5px;border-radius:50%;
+  pointer-events:none;z-index:9999;animation:pFloat 0.9s var(--ease) both;
+}
+@keyframes pFloat{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-55px) scale(0.2)}}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#ddd;border-radius:99px}
+
+/* ── Responsive ── */
+@media(max-width:520px){
+  .quote-hero{padding:32px 20px 26px}
+  .qh-daynum{font-size:44px;bottom:22px;right:20px}
+  .stats-row{gap:8px}
+  .stat-card{padding:13px 12px}
+  .stat-value{font-size:22px}
+  .add-btn,.add-goal-btn{padding:8px 12px;font-size:12px}
+  .goals-hd-title{font-size:15px}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ LOADING SCREEN ═══════════════════════════════════════════════ -->
+<div id="loader">
+  <div class="loader-ring">
+    <div class="loader-mark">R</div>
+  </div>
+
+  <div class="loader-wordmark">
+    <span class="loader-r">R</span>
+    <span class="loader-letter" style="animation-delay:0.55s">i</span>
+    <span class="loader-letter" style="animation-delay:0.65s">t</span>
+    <span class="loader-letter" style="animation-delay:0.75s">u</span>
+    <span class="loader-letter" style="animation-delay:0.85s">a</span>
+    <span class="loader-letter" style="animation-delay:0.95s">l</span>
+    <span class="loader-letter" style="animation-delay:1.05s">i</span>
+    <span class="loader-letter" style="animation-delay:1.15s">z</span>
+    <span class="loader-letter" style="animation-delay:1.25s">e</span>
+  </div>
+
+  <span class="loader-tagline">Your daily rhythm, perfected</span>
+
+  <div class="loader-bar-track">
+    <div class="loader-bar-fill"></div>
+  </div>
+</div>
+
+<!-- ══ APP ═══════════════════════════════════════════════════════════ -->
+<div class="app" id="app">
+
+  <!-- Quote Hero -->
+  <div class="quote-hero">
+    <div class="qh-top">
+      <div class="logo">
+        <div class="logo-mark">R</div>
+        <span class="logo-name">Ritualize</span>
+      </div>
+      <div class="header-date">
+        <div class="date-day" id="dayOfWeek"></div>
+        <div class="date-full" id="todayDate"></div>
+      </div>
+    </div>
+    <div class="qh-body">
+      <span class="qh-tag">✦ Quote of the Day</span>
+      <span class="qh-icon" id="qIcon"></span>
+      <p class="qh-text" id="qText"></p>
+      <p class="qh-author" id="qAuthor"></p>
+    </div>
+    <div class="qh-daynum" id="dayNum"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <span class="stat-label">Done today</span>
+      <span class="stat-value c-accent" id="statDone">0</span>
+      <span class="stat-sub" id="statTotal">of 0 tasks</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Streak</span>
+      <span class="stat-value c-green" id="statStreak">0</span>
+      <span class="stat-sub">days in a row</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Best streak</span>
+      <span class="stat-value c-amber" id="statBest">0</span>
+      <span class="stat-sub">personal best</span>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-section">
+    <div class="progress-head">
+      <span class="progress-label">Daily progress</span>
+      <span class="progress-pct" id="progressPct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width:0%">
+        <div class="progress-dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Routine section -->
+  <div class="section-header">
+    <span class="section-title">My Routine</span>
+    <span class="count-pill" id="taskCount">0 tasks</span>
+  </div>
+
+  <div class="done-banner" id="doneBanner">
+    <div style="font-size:26px;flex-shrink:0">🎉</div>
+    <div>
+      <div class="done-banner-title">Routine complete!</div>
+      <div class="done-banner-sub">You crushed it today. Come back tomorrow to keep the streak alive.</div>
+    </div>
+  </div>
+
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">📋</div>
+    <div class="empty-title">No tasks yet</div>
+    <div class="empty-sub">Add your first routine task below to get started.</div>
+  </div>
+
+  <div class="task-list" id="taskList"></div>
+
+  <div class="add-wrap">
+    <div class="add-row">
+      <div class="add-icon">
+        <svg width="17" height="17" fill="none" viewBox="0 0 17 17">
+          <path d="M8.5 3v11M3 8.5h11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <input class="add-input" id="addInput" type="text" placeholder="Add a new routine task…" maxlength="140">
+      <button class="add-btn" id="addBtn">Add task</button>
+    </div>
+  </div>
+
+  <!-- Streak + quote -->
+  <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:0">
+    <div class="streak-card" id="streakCard">
+      <div class="streak-fire">🔥</div>
+      <div class="streak-info">
+        <div class="streak-num" id="streakNum">0</div>
+        <div class="streak-label">Day streak — keep going!</div>
+      </div>
+      <span class="streak-badge" id="streakBadge">Start</span>
+    </div>
+    <div class="mini-quote">
+      <div class="mini-quote-icon" id="mqIcon"></div>
+      <div>
+        <div class="mini-quote-text" id="mqText"></div>
+        <div class="mini-quote-attr" id="mqAuthor"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ GOALS SECTION ══════════════════════════════════════════════ -->
+  <div class="goals-section">
+
+    <div class="goals-header-card">
+      <div class="goals-hd-row">
+        <div class="goals-hd-left">
+          <div class="goals-hd-icon">🎯</div>
+          <div>
+            <div class="goals-hd-title">My Goals</div>
+            <div class="goals-hd-sub">Long-term targets that drive you forward</div>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <div class="goals-count-badge" id="goalsDone">0</div>
+          <div class="goals-count-label" id="goalsLabel">of 0 achieved</div>
+        </div>
+      </div>
+      <div class="goals-progress-track">
+        <div class="goals-progress-fill" id="goalsProgressFill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="goals-body">
+
+      <!-- Filter tabs -->
+      <div class="goal-filter-bar" id="goalFilterBar">
+        <button class="gf-btn active" data-filter="All">
+          <span class="gf-label">All</span>
+          <span class="gf-count" id="gfc-All">0</span>
+        </button>
+        <button class="gf-btn" data-filter="Personal">
+          <span class="gf-icon">🙋</span>
+          <span class="gf-label">Personal</span>
+          <span class="gf-count" id="gfc-Personal">0</span>
+        </button>
+        <button class="gf-btn" data-filter="Health">
+          <span class="gf-icon">🏃</span>
+          <span class="gf-label">Health</span>
+          <span class="gf-count" id="gfc-Health">0</span>
+        </button>
+        <button class="gf-btn" data-filter="Career">
+          <span class="gf-icon">💼</span>
+          <span class="gf-label">Career</span>
+          <span class="gf-count" id="gfc-Career">0</span>
+        </button>
+        <button class="gf-btn" data-filter="Finance">
+          <span class="gf-icon">💰</span>
+          <span class="gf-label">Finance</span>
+          <span class="gf-count" id="gfc-Finance">0</span>
+        </button>
+        <button class="gf-btn" data-filter="Learning">
+          <span class="gf-icon">📚</span>
+          <span class="gf-label">Learning</span>
+          <span class="gf-count" id="gfc-Learning">0</span>
+        </button>
+      </div>
+
+      <div class="goal-empty" id="goalEmpty">
+        <div class="goal-empty-icon">🌟</div>
+        <div class="goal-empty-title">No goals here yet</div>
+        <div class="goal-empty-sub">Add a goal in this category below.</div>
+      </div>
+
+      <div class="goal-list" id="goalList"></div>
+
+      <div class="add-goal-area">
+        <div class="add-goal-label">Add to category:</div>
+        <div class="cat-picker" id="catPicker">
+          <button class="cat-btn active" data-cat="Personal">🙋 Personal</button>
+          <button class="cat-btn" data-cat="Health">🏃 Health</button>
+          <button class="cat-btn" data-cat="Career">💼 Career</button>
+          <button class="cat-btn" data-cat="Finance">💰 Finance</button>
+          <button class="cat-btn" data-cat="Learning">📚 Learning</button>
+        </div>
+        <div class="add-goal-row">
+          <div class="add-goal-icon">
+            <svg width="16" height="16" fill="none" viewBox="0 0 16 16">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <input class="add-goal-input" id="addGoalInput" type="text" placeholder="Write a goal you want to achieve…" maxlength="160">
+          <button class="add-goal-btn" id="addGoalBtn">Add goal</button>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /goals-section -->
+
+</div><!-- /app -->
+
+<script>
+/* ══════════════════════════════════════════════════════════════════════
+   365 QUOTES
+══════════════════════════════════════════════════════════════════════ */
+const QUOTES=[
+["🧠","Small daily improvements lead to extraordinary results.","Robin Sharma"],
+["⚡","Discipline is the bridge between goals and accomplishment.","Jim Rohn"],
+["🌱","Consistency is more important than perfection.","Anonymous"],
+["🎯","You don't rise to the level of your goals — you fall to the level of your systems.","James Clear"],
+["🚀","The secret to getting ahead is getting started.","Mark Twain"],
+["🌊","We are what we repeatedly do. Excellence is a habit.","Aristotle"],
+["💎","One day at a time. One habit at a time.","Anonymous"],
+["🔑","Success is the sum of small efforts repeated day in and day out.","Robert Collier"],
+["🦁","Be the person your future self will thank.","Anonymous"],
+["🌟","Your routine is your foundation. Protect it.","Anonymous"],
+["☀️","Every morning is a chance to do better than yesterday.","Anonymous"],
+["🏔️","The climb is hard, but the view is worth it.","Anonymous"],
+["💡","An idea without action is just a dream.","Anonymous"],
+["🎶","Life is not about finding yourself. It's about creating yourself.","George Bernard Shaw"],
+["🌸","Bloom where you are planted.","Mary Engelbreit"],
+["🦋","Change your thoughts and you change your world.","Norman Vincent Peale"],
+["🔥","Do something today that your future self will thank you for.","Sean Patrick Flanery"],
+["🛤️","The journey of a thousand miles begins with a single step.","Lao Tzu"],
+["🧩","Every expert was once a beginner.","Helen Hayes"],
+["🌍","Be the change you wish to see in the world.","Mahatma Gandhi"],
+["⏳","Don't watch the clock; do what it does — keep going.","Sam Levenson"],
+["📖","A reader lives a thousand lives before he dies.","George R.R. Martin"],
+["🏆","Champions keep playing until they get it right.","Billie Jean King"],
+["🌈","After every storm comes a rainbow.","Anonymous"],
+["🔭","Dream big, start small, act now.","Robin Sharma"],
+["🕊️","Peace begins with a smile.","Mother Teresa"],
+["💪","Strength does not come from physical capacity. It comes from an indomitable will.","Mahatma Gandhi"],
+["🎨","Creativity is intelligence having fun.","Albert Einstein"],
+["🧘","Calm mind brings inner strength and self-confidence.","Dalai Lama"],
+["🌺","The best time to plant a tree was 20 years ago. The second best time is now.","Chinese Proverb"],
+["🦅","Those who soar above learn to endure the storm.","Anonymous"],
+["💫","You are never too old to set another goal or dream a new dream.","C.S. Lewis"],
+["🏄","Ride the wave of opportunity before it crashes.","Anonymous"],
+["🔬","The more I learn, the more I realize how much I don't know.","Albert Einstein"],
+["🌻","Turn your face to the sun and the shadows fall behind you.","Māori Proverb"],
+["🎸","Rock the stage of your life with passion and purpose.","Anonymous"],
+["🦊","Adaptability is the key to survival and success.","Anonymous"],
+["🌧️","Without rain, nothing grows. Embrace the storm.","Anonymous"],
+["🏋️","Sweat is just fat crying.","Anonymous"],
+["📐","Measure your success by what you had to give up to get it.","Dalai Lama"],
+["🎭","All the world's a stage, and you're the star.","Shakespeare (adapted)"],
+["🔮","The future belongs to those who believe in the beauty of their dreams.","Eleanor Roosevelt"],
+["🦜","Speak your dreams into existence.","Anonymous"],
+["🌿","Nature does not hurry, yet everything is accomplished.","Lao Tzu"],
+["🏹","Aim for the moon. Even if you miss, you'll land among the stars.","Norman Vincent Peale"],
+["🚂","Keep going. Everything you need will come to you.","Anonymous"],
+["🎯","A goal without a plan is just a wish.","Antoine de Saint-Exupéry"],
+["💰","Don't count the days; make the days count.","Muhammad Ali"],
+["🦁","Courage is not the absence of fear, but action in spite of it.","Mark Twain"],
+["🌑","Even the darkest night will end and the sun will rise.","Victor Hugo"],
+["🎋","Bamboo bends in the storm but never breaks.","Japanese Proverb"],
+["🚴","Life is like riding a bicycle. To keep your balance, you must keep moving.","Albert Einstein"],
+["🎤","Your voice matters. Speak up. Show up.","Anonymous"],
+["🌠","Shoot for the stars, land on the clouds.","Anonymous"],
+["🐢","Slow and steady wins the race.","Aesop"],
+["🐉","Be legendary in your own life.","Anonymous"],
+["🌵","Thrive even in harsh conditions.","Anonymous"],
+["🦄","Believe in the magic within you.","Anonymous"],
+["🔆","Shine so bright others find their light from you.","Anonymous"],
+["🎗️","Persistence is the twin sister of excellence.","Marabel Morgan"],
+["🛡️","Your habits are your armor against mediocrity.","Anonymous"],
+["🧭","Know your direction. Trust the process.","Anonymous"],
+["📡","Broadcast positivity — it's contagious.","Anonymous"],
+["🌖","Phase by phase, you complete your full cycle.","Anonymous"],
+["🏛️","Build your life on a solid foundation of good habits.","Anonymous"],
+["🎠","Life is a carousel — enjoy the ride.","Anonymous"],
+["🚁","Rise above it all. Get the bird's-eye view.","Anonymous"],
+["🌺","What you water will grow.","Anonymous"],
+["🏡","The life you want starts with the routine you build.","Anonymous"],
+["📦","Unpack your potential every single morning.","Anonymous"],
+["🌀","Every spiral upward starts with a single turn.","Anonymous"],
+["🎻","Practice makes permanence — make it perfect.","Anonymous"],
+["🔗","Small habits chain together to form remarkable results.","James Clear"],
+["🛶","Row steadily. The river of life has currents, not walls.","Anonymous"],
+["🧲","What you focus on expands.","Oprah Winfrey"],
+["🌤️","Every cloudy day has pockets of light. Find them.","Anonymous"],
+["🎡","Keep the wheel of growth turning.","Anonymous"],
+["🐝","Be like a bee — purposeful and productive.","Anonymous"],
+["🔓","Unlock your best self with daily rituals.","Anonymous"],
+["🌾","What you sow today, you harvest tomorrow.","Anonymous"],
+["🗝️","The key to success is to start before you're ready.","Marie Forleo"],
+["📸","Capture the moments that matter by showing up fully.","Anonymous"],
+["🐾","Leave good footprints wherever you walk.","Anonymous"],
+["🌙","Even the moon goes through phases. So will you.","Anonymous"],
+["🏰","Build your empire one brick at a time.","Anonymous"],
+["🎲","Take calculated risks. Life rewards the bold.","Anonymous"],
+["🌻","Grow through what you go through.","Anonymous"],
+["🦋","Every transformation requires discomfort.","Anonymous"],
+["⚓","Anchor yourself in your values and weather any storm.","Anonymous"],
+["🚦","Green light yourself. Stop waiting for permission.","Anonymous"],
+["🏔️","Every peak is within reach if you take it step by step.","Vince Lombardi"],
+["💡","Ideas are seeds. Routine is the sunlight that makes them grow.","Anonymous"],
+["🎓","Every day is an education if you're paying attention.","Anonymous"],
+["🏊","Dive into today with full commitment.","Anonymous"],
+["🧱","Build walls of discipline; they become bridges to freedom.","Anonymous"],
+["🎗️","Every ribbon of effort ties you closer to your dream.","Anonymous"],
+["🚀","You were made for lift-off. Stop sitting on the launch pad.","Anonymous"],
+["🌸","Your potential is as vast as a cherry tree in full bloom.","Anonymous"],
+["🧩","Every piece of effort fits into the bigger picture.","Anonymous"],
+["🌵","Strength is forged in dry, difficult seasons.","Anonymous"],
+["🔬","Examine your habits. Improve your life.","Anonymous"],
+["🦅","Fly with vision. Land with purpose.","Anonymous"],
+["📚","A chapter a day keeps ignorance at bay.","Anonymous"],
+["🌿","Grow quietly but steadily.","Anonymous"],
+["🎭","Life is short — make it a masterpiece.","Anonymous"],
+["🦁","Roar with passion, act with precision.","Anonymous"],
+["🧘","Stillness is where creativity and answers are found.","Eckhart Tolle"],
+["💎","Pressure creates diamonds. Embrace challenges.","Anonymous"],
+["🌈","After the struggle comes the spectrum of reward.","Anonymous"],
+["⚡","Channel your energy into what truly matters.","Anonymous"],
+["🔮","The best prediction of the future is creating it.","Peter Drucker"],
+["🐉","Legends are made in the moments most choose to quit.","Anonymous"],
+["🌑","In darkness, stars are most visible.","Anonymous"],
+["🎋","Flexibility in method, firmness in purpose.","Anonymous"],
+["🚂","Momentum is everything. Never stop the train.","Anonymous"],
+["🎤","What story is your daily routine telling the world?","Anonymous"],
+["🌠","Keep reaching — there's always more sky above.","Anonymous"],
+["🐢","Patience and persistence beat talent and luck.","Anonymous"],
+["🦄","Dare to be spectacularly, unapologetically yourself.","Anonymous"],
+["🛡️","Your mindset is your greatest shield.","Anonymous"],
+["🧭","When in doubt, return to your north star.","Anonymous"],
+["📡","Tune out the noise. Tune into your purpose.","Anonymous"],
+["🏛️","Great structures rise from repeated daily effort.","Anonymous"],
+["🌺","Nourish your mind the way you nourish your body.","Anonymous"],
+["🏡","A disciplined morning shapes the whole day.","Anonymous"],
+["📦","Inside you is everything you need. Open the box.","Anonymous"],
+["🌀","Small, consistent actions create extraordinary change.","Anonymous"],
+["🎻","Practice in private. Perform in public.","Anonymous"],
+["🔗","Link your habits together and nothing can stop you.","Anonymous"],
+["🛶","Navigate life's currents with skill, not fear.","Anonymous"],
+["🧲","Your focus is a magnet. Choose what you attract.","Anonymous"],
+["🌤️","Seek the sunshine in every situation.","Anonymous"],
+["🐝","Be productive not busy — there is a difference.","Anonymous"],
+["🔓","Break the chains of comfort. Grow daily.","Anonymous"],
+["🌾","Today's effort is tomorrow's harvest.","Anonymous"],
+["🗝️","Start now. You'll never feel completely ready.","Anonymous"],
+["📸","Make your life a beautiful photograph — compose it with care.","Anonymous"],
+["🐾","Walk forward. Even a slow walk is progress.","Anonymous"],
+["🏰","Kingdoms are built on the bricks of daily discipline.","Anonymous"],
+["🎲","Take the leap. The net will appear.","Anonymous"],
+["🦋","You are always mid-transformation. Trust it.","Anonymous"],
+["⚓","Ground yourself in purpose each morning.","Anonymous"],
+["🚦","Stop waiting for the perfect moment. Create it.","Anonymous"],
+["💡","Genius is 1% inspiration and 99% perspiration.","Thomas Edison"],
+["🎓","Never stop being a student of life.","Anonymous"],
+["🏊","Swim toward your goals, not away from your fears.","Anonymous"],
+["🧱","Brick by brick. Day by day. It all adds up.","Anonymous"],
+["🎗️","Commit to the process, not just the prize.","Anonymous"],
+["🌧️","Storms cleanse the air — challenges clear the path.","Anonymous"],
+["🎸","Play the music of your life with full energy.","Anonymous"],
+["🌸","Soft but relentless — like petals that open each dawn.","Anonymous"],
+["🌍","Your actions today shape the world of tomorrow.","Anonymous"],
+["🔭","Vision without routine is hallucination.","Thomas Edison (adapted)"],
+["🏋️","Strength comes from consistency, not intensity alone.","Anonymous"],
+["🦅","Rise higher than your doubts.","Anonymous"],
+["📚","Read every day. The mind must be exercised.","Jim Rohn"],
+["🌿","Grow at your own pace. Nature never rushes.","Anonymous"],
+["🎭","Live your story with full conviction.","Anonymous"],
+["🦁","Courage is a daily practice.","Anonymous"],
+["🌟","Show up consistently. That alone sets you apart.","Anonymous"],
+["🧘","A rested mind solves problems a tired one never could.","Anonymous"],
+["🕊️","Grant yourself the grace of the process.","Anonymous"],
+["💎","Character is built in the moments no one is watching.","Anonymous"],
+["🎨","Your day is a canvas. Don't leave it blank.","Anonymous"],
+["🌈","You are the colors in your own story.","Anonymous"],
+["⚡","Electrify your routine with passion.","Anonymous"],
+["🔮","Envision what you want. Work backward to today.","Anonymous"],
+["🐉","Be relentless like a dragon — powerful and purposeful.","Anonymous"],
+["🌑","The darkest hour has only sixty minutes.","Morris Mandel"],
+["🎋","Bend, but never break under pressure.","Anonymous"],
+["🚂","Full steam ahead. Today belongs to you.","Anonymous"],
+["🎤","Your daily choices speak louder than words.","Anonymous"],
+["🌠","Wish less. Work more. Achieve more.","Anonymous"],
+["🐢","Every tortoise beats the rabbit who stops.","Anonymous"],
+["🦄","Chase the extraordinary version of your life.","Anonymous"],
+["🔆","Brightness is a daily choice.","Anonymous"],
+["🛡️","Protect your energy — it's your most valuable resource.","Anonymous"],
+["🧭","Clarity on your values leads to clarity in your choices.","Anonymous"],
+["📡","Broadcast effort. Receive results.","Anonymous"],
+["🌖","Trust the process, even in the waning phases.","Anonymous"],
+["🏛️","Discipline is the architecture of freedom.","Anonymous"],
+["🚁","Get above the fog. The sun always shines up there.","Anonymous"],
+["🌺","Self-care is not selfish — it's your fuel.","Anonymous"],
+["🏡","Your environment shapes your habits — design it well.","Anonymous"],
+["📦","Unwrap your gifts daily by showing up.","Anonymous"],
+["🌀","Spiral upward with every cycle of effort.","Anonymous"],
+["🎻","Mastery is the music of a thousand practices.","Anonymous"],
+["🔗","Habits are the chains that set you free.","Anonymous"],
+["🛶","Row with intention. Drift with curiosity.","Anonymous"],
+["🧲","Attract what you reflect. Be intentional.","Anonymous"],
+["🌤️","Focus on the blue sky, not just the clouds.","Anonymous"],
+["🎡","Every revolution of effort brings you full circle.","Anonymous"],
+["🐝","Work hard. Pollinate ideas. Create honey.","Anonymous"],
+["🔓","Your comfort zone is a beautiful place where nothing grows.","Anonymous"],
+["🌾","Reap what you deliberately sow.","Anonymous"],
+["🗝️","Unlock today's potential with the key of action.","Anonymous"],
+["📸","Snapshot this moment — it's the foundation of your future.","Anonymous"],
+["🐾","Step by step. The destination is closer than it seems.","Anonymous"],
+["🏰","Every routine is a brick in your empire.","Anonymous"],
+["🎲","Play the long game — it always pays off.","Anonymous"],
+["🦋","Who you're becoming matters more than who you've been.","Anonymous"],
+["⚓","When lost, return to your anchor of purpose.","Anonymous"],
+["🚦","Green light. No more hesitation.","Anonymous"],
+["💡","Every action you take is a vote for the person you want to be.","James Clear"],
+["🎓","The wisest person in the room is always still learning.","Anonymous"],
+["🏊","Don't drown in the shallow end of excuses.","Anonymous"],
+["🧱","Your patience is the mortar between the bricks of effort.","Anonymous"],
+["🌧️","Growth is uncomfortable — rain always is.","Anonymous"],
+["🎸","Improvise, adapt, and continue.","Anonymous"],
+["🌸","Bloom with quiet confidence.","Anonymous"],
+["🌍","Be a global thinker and a local achiever.","Anonymous"],
+["🔭","Zoom out. Perspective heals almost everything.","Anonymous"],
+["🏋️","Train your mind like you train your body — daily.","Anonymous"],
+["🦅","Eagles don't worry about the opinions of chickens.","Anonymous"],
+["📚","Knowledge is the compound interest of learning.","Anonymous"],
+["🌿","Slow growth is still growth.","Anonymous"],
+["🎭","Act with authenticity and the world applauds.","Anonymous"],
+["🦁","Brave is not fearless. Brave is doing it afraid.","Anonymous"],
+["🌟","Your consistency will eventually become your legacy.","Anonymous"],
+["🧘","Meditation is the reset button for the soul.","Anonymous"],
+["🕊️","Peace of mind comes from alignment of actions and values.","Anonymous"],
+["💎","Pressure reveals character. Embrace every test.","Anonymous"],
+["🎨","Life is an art. Make it beautiful on purpose.","Anonymous"],
+["🌈","Diversity of effort creates richness of reward.","Anonymous"],
+["⚡","Be the spark that ignites your own transformation.","Anonymous"],
+["🔮","Visualize, then actualize.","Anonymous"],
+["🐉","Breathe fire into your dreams every single day.","Anonymous"],
+["🌑","Even in silence, the stars are burning.","Anonymous"],
+["🎋","Resilience is bending without losing your form.","Anonymous"],
+["🚂","There's no express train to success — just steady daily motion.","Anonymous"],
+["🎤","The world listens when you show up consistently.","Anonymous"],
+["🌠","Your dreams deserve your daily devotion.","Anonymous"],
+["🐢","Stay the course. Turtles finish every race they enter.","Anonymous"],
+["🦄","Be rare. Be real. Be ridiculously dedicated.","Anonymous"],
+["🔆","Light up the room with your discipline.","Anonymous"],
+["🛡️","Boundaries are the walls that protect your energy.","Anonymous"],
+["🧭","A compass only works when you start moving.","Anonymous"],
+["📡","Send signals of effort into the universe.","Anonymous"],
+["🌖","Phase through challenges, knowing the full moon comes.","Anonymous"],
+["🏛️","Build lasting things slowly and deliberately.","Anonymous"],
+["🚁","Survey your landscape. Adjust the flight path daily.","Anonymous"],
+["🌺","Tend to yourself like a garden — daily care, daily beauty.","Anonymous"],
+["🏡","Come home to your best habits every morning.","Anonymous"],
+["📦","Everything great comes packed in a box of effort.","Anonymous"],
+["🌀","A consistent routine creates a life of beautiful patterns.","Anonymous"],
+["🎻","Let your discipline be the symphony others hear.","Anonymous"],
+["🔗","Build the chain of habits, one link per day.","Anonymous"],
+["🛶","Row through resistance. It builds your strength.","Anonymous"],
+["🧲","Draw in greatness by radiating effort.","Anonymous"],
+["🌤️","Cloud or shine — show up all the same.","Anonymous"],
+["🎡","Return to center. Keep the cycle going.","Anonymous"],
+["🐝","Buzz with focused energy. Produce sweet results.","Anonymous"],
+["🔓","Freedom is on the other side of discipline.","Anonymous"],
+["🌾","Cultivate greatness like a patient farmer.","Anonymous"],
+["🗝️","You already hold the key. Use it.","Anonymous"],
+["📸","Make today worth remembering.","Anonymous"],
+["🐾","Leave no potential untapped in your steps today.","Anonymous"],
+["🏰","Fortify your resolve with daily ritual.","Anonymous"],
+["🎲","Risk the ordinary for the extraordinary.","Anonymous"],
+["🦋","Every ending is a cocoon for a new beginning.","Anonymous"],
+["⚓","Stay grounded. Then reach for the sky.","Anonymous"],
+["🚦","Go. The timing will never be perfect.","Anonymous"],
+["💡","Spark ideas with curiosity. Fan them with action.","Anonymous"],
+["🎓","Education is the passport to a life you design.","Anonymous"],
+["🏊","Stroke by stroke, you cross the ocean of your goals.","Anonymous"],
+["🧱","Layer effort like bricks until the wall becomes a monument.","Anonymous"],
+["🎗️","Tie your habits to your identity. They become inseparable.","Anonymous"],
+["🌧️","Water what matters. Let the weeds dry out.","Anonymous"],
+["🎸","Play your best — no audience required.","Anonymous"],
+["🌸","Petals of progress open slowly but beautifully.","Anonymous"],
+["🌍","The world gets better when individuals get better.","Anonymous"],
+["🔭","Widen your vision. Narrow your focus.","Anonymous"],
+["🏋️","Every rep of effort counts. Never waste one.","Anonymous"],
+["🦅","Altitude comes to those who don't stop ascending.","Anonymous"],
+["📚","Feed your mind well and it will fuel everything else.","Anonymous"],
+["🌿","Even weeds remind us that life insists on growing.","Anonymous"],
+["🎭","Every day, choose the role of the hero in your own story.","Anonymous"],
+["🦁","The lion rests — and then the lion hunts.","Anonymous"],
+["🌟","Rare consistency creates common miracles.","Anonymous"],
+["🧘","A quiet moment in the morning sets the tone for everything.","Anonymous"],
+["🕊️","The gift of today is available to anyone willing to open it.","Anonymous"],
+["💎","You are being refined, not diminished.","Anonymous"],
+["🎨","Don't wait for inspiration. Sit down and create.","Anonymous"],
+["🌈","Struggle is just success wearing a disguise.","Anonymous"],
+["⚡","Strike when the iron of opportunity is hot.","Anonymous"],
+["🔮","Trust the vision. Do the work. Watch it materialize.","Anonymous"],
+["🐉","The dragon sleeps only after the work is done.","Anonymous"],
+["🌑","Darkness passes. Light returns. Daily.","Anonymous"],
+["🎋","Grow flexible roots that spread wide and deep.","Anonymous"],
+["🚂","Iron wheels, iron will — keep rolling.","Anonymous"],
+["🎤","Speak your goals every morning as if they are already true.","Anonymous"],
+["🌠","Stars don't compete. They just shine. So should you.","Anonymous"],
+["🐢","The steady pace always outlasts the burst of speed.","Anonymous"],
+["🌱","Plant today. Harvest tomorrow. Eat forever.","Anonymous"],
+["☀️","Wake up with determination. Go to bed with satisfaction.","Anonymous"],
+["🔥","Every day is a new chance to light the fire.","Anonymous"],
+["💡","Turn your wounds into wisdom.","Oprah Winfrey"],
+["🌸","Growth begins at the end of your comfort zone.","Anonymous"],
+["🏆","Winning is a habit. Unfortunately, so is losing.","Vince Lombardi"],
+["🌍","Do your little bit of good where you are.","Desmond Tutu"],
+["💎","Hard times never last. Hard people do.","Anonymous"],
+["⚡","Act as if what you do makes a difference. It does.","William James"],
+["🦁","I can, therefore I am.","Simone Weil"],
+["🚀","You don't have to be great to start, but you have to start to be great.","Zig Ziglar"],
+["🎯","The only limit to our realization of tomorrow is our doubts of today.","Franklin D. Roosevelt"],
+["🌿","Endure and persist; this pain will turn to your good.","Ovid"],
+["🎨","You are confined only by the walls you build yourself.","Andrew Murphy"],
+["💪","The secret of your success is found in your daily routine.","John C. Maxwell"],
+["🔑","If you want something you've never had, you must do something you've never done.","Thomas Jefferson"],
+["🌺","Your best days are ahead of you.","Anonymous"],
+["🧠","An investment in knowledge pays the best interest.","Benjamin Franklin"],
+["🌟","The only person you are destined to become is the person you decide to be.","Ralph Waldo Emerson"],
+["🎋","Fall seven times, stand up eight.","Japanese Proverb"],
+["🏔️","What you get by achieving your goals is not as important as what you become.","Henry David Thoreau"],
+["🌙","Keep your face toward the sunshine, and shadows will fall behind you.","Walt Whitman"],
+["🦋","The secret of getting ahead is getting started.","Sally Berger"],
+["🌻","Turn every stumbling block into a stepping stone.","Anonymous"],
+["🎓","Education is the most powerful weapon you can use to change the world.","Nelson Mandela"],
+["🔮","Believe you can and you're halfway there.","Theodore Roosevelt"],
+["🧘","Breathe. You are exactly where you need to be.","Anonymous"],
+["🕊️","Do what you can with what you have where you are.","Theodore Roosevelt"],
+["🏊","The water is fine. Jump in.","Anonymous"],
+["🎭","Life is not measured by the number of breaths we take.","Maya Angelou"],
+["🌈","Somewhere over the rainbow lies your potential.","Anonymous"],
+["🐝","The hive doesn't build itself. Bees do.","Anonymous"],
+["🛡️","You were born to win, but you must plan to win.","Zig Ziglar"],
+["🌑","Stars can't shine without darkness.","Anonymous"],
+["🦄","Normal is a setting on a washing machine. Be extraordinary.","Anonymous"],
+["💰","It's not about having time. It's about making time.","Anonymous"],
+["🎤","Say yes to the things that make your heart race.","Anonymous"],
+["🏋️","Push harder than yesterday if you want a different tomorrow.","Anonymous"],
+["🌊","Go with the flow — but know where you're flowing.","Anonymous"],
+["🎗️","Dedication is choosing your future self over your present comfort.","Anonymous"],
+["🌿","In nature, nothing is perfect and everything is perfect.","Alice Walker"],
+["🔆","Be a light, not a judge. Be a model, not a critic.","Stephen Covey"],
+["🏅","The only way to do great work is to love what you do.","Steve Jobs"],
+["🌙","What we think, we become.","Buddha"],
+["🌸","She believed she could, so she did.","R.S. Grey"],
+["💡","Logic will get you from A to B. Imagination will take you everywhere.","Albert Einstein"],
+["🎶","Without music, life would be a mistake.","Friedrich Nietzsche"],
+["🔥","The secret of joy in work is contained in one word — excellence.","Pearl S. Buck"],
+["🌺","Dwell on the beauty of life. Watch the stars.","Marcus Aurelius"],
+["📚","Not all those who wander are lost.","J.R.R. Tolkien"],
+["🌊","You must be the change you wish to see in the world.","Mahatma Gandhi"],
+["⚡","Energy and persistence conquer all things.","Benjamin Franklin"],
+["🎨","Every artist was first an amateur.","Ralph Waldo Emerson"],
+["🦁","The secret of getting results: get started.","Mark Twain"],
+["🧠","Once you stop learning, you start dying.","Albert Einstein"],
+["🌟","The best revenge is massive success.","Frank Sinatra"],
+["🔑","Obstacles are those frightful things you see when you take your eyes off the goal.","Henry Ford"],
+["🏔️","Knowing is not enough; we must apply. Wishing is not enough; we must do.","Johann Wolfgang von Goethe"],
+["🌱","Plant the seeds of tomorrow in the soil of today.","Anonymous"],
+["🎯","Success usually comes to those who are too busy to be looking for it.","Henry David Thoreau"],
+["🚁","You can't use up creativity. The more you use, the more you have.","Maya Angelou"],
+];
+
+/* ══════════════════════════════════════════════════════════════════════
+   STORAGE KEYS
+══════════════════════════════════════════════════════════════════════ */
+const K={
+  TASKS:'rtz_tasks', CHECKED:'rtz_checked', DATE:'rtz_date',
+  STREAK:'rtz_streak', BEST:'rtz_best', LAST_CMP:'rtz_last_cmp',
+  GOALS:'rtz_goals'
+};
+
+/* ══════════════════════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════════════════════ */
+let tasks=[],checked={},streak=0,best=0,goals=[];
+let selectedCat='Personal';   // category used when ADDING a goal
+let viewCat='All';             // category used to FILTER the goal list
+
+/* ══════════════════════════════════════════════════════════════════════
+   DATE HELPERS
+══════════════════════════════════════════════════════════════════════ */
+function todayKey(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function dayOfYear(){
+  const n=new Date(),s=new Date(n.getFullYear(),0,0);
+  return Math.floor((n-s)/864e5);
+}
+function yesterdayKey(){
+  const d=new Date();d.setDate(d.getDate()-1);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function fmtDate(iso){
+  if(!iso)return'';
+  const [y,m,d]=iso.split('-');
+  const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${MONTHS[parseInt(m)-1]} ${parseInt(d)}, ${y}`;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   LOAD / SAVE
+══════════════════════════════════════════════════════════════════════ */
+function load(){
+  tasks  = JSON.parse(localStorage.getItem(K.TASKS)  ||'[]');
+  streak = parseInt(localStorage.getItem(K.STREAK)   ||'0');
+  best   = parseInt(localStorage.getItem(K.BEST)     ||'0');
+  goals  = JSON.parse(localStorage.getItem(K.GOALS)  ||'[]');
+
+  const saved=localStorage.getItem(K.DATE),today=todayKey();
+  if(saved===today){
+    checked=JSON.parse(localStorage.getItem(K.CHECKED)||'{}');
+  } else {
+    checked={};
+    localStorage.setItem(K.CHECKED,JSON.stringify(checked));
+    localStorage.setItem(K.DATE,today);
+    const lastCmp=localStorage.getItem(K.LAST_CMP);
+    if(saved && lastCmp && lastCmp!==yesterdayKey() && lastCmp!==today){
+      streak=0; localStorage.setItem(K.STREAK,'0');
+    }
+  }
+}
+function save(){
+  localStorage.setItem(K.TASKS,  JSON.stringify(tasks));
+  localStorage.setItem(K.CHECKED,JSON.stringify(checked));
+  localStorage.setItem(K.STREAK, String(streak));
+  localStorage.setItem(K.BEST,   String(best));
+  localStorage.setItem(K.GOALS,  JSON.stringify(goals));
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   STREAK
+══════════════════════════════════════════════════════════════════════ */
+function isComplete(){return tasks.length>0 && tasks.every(t=>checked[t.id])}
+function maybeAwardStreak(){
+  if(!isComplete())return;
+  const today=todayKey(),last=localStorage.getItem(K.LAST_CMP);
+  if(last===today)return;
+  streak=(last===yesterdayKey())?streak+1:1;
+  if(streak>best)best=streak;
+  localStorage.setItem(K.LAST_CMP,today);
+  save();
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   SHORTCUTS
+══════════════════════════════════════════════════════════════════════ */
+function $(id){return document.getElementById(id)}
+
+/* ══════════════════════════════════════════════════════════════════════
+   AUTO-HEIGHT TEXTAREA  — called AFTER element is in DOM
+══════════════════════════════════════════════════════════════════════ */
+function autoH(ta){
+  ta.style.height='auto';
+  ta.style.height=Math.max(22,ta.scrollHeight)+'px';
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   RENDER: HEADER + QUOTES
+══════════════════════════════════════════════════════════════════════ */
+function renderHeader(){
+  const now=new Date();
+  const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  $('dayOfWeek').textContent=DAYS[now.getDay()];
+  $('todayDate').textContent=`${MONTHS[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+  const doy=dayOfYear();
+  $('dayNum').textContent=doy;
+  const q=QUOTES[(doy-1)%QUOTES.length];
+  $('qIcon').textContent=q[0];
+  $('qText').textContent=q[1];
+  $('qAuthor').textContent=q[2]?`— ${q[2]}`:'';
+  const q2=QUOTES[doy%QUOTES.length];
+  $('mqIcon').textContent=q2[0];
+  $('mqText').textContent=q2[1];
+  $('mqAuthor').textContent=q2[2]?`— ${q2[2]}`:'';
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   RENDER: STATS
+══════════════════════════════════════════════════════════════════════ */
+function renderStats(){
+  const total=tasks.length, done=tasks.filter(t=>checked[t.id]).length;
+  const pct=total===0?0:Math.round((done/total)*100);
+  $('statDone').textContent=done;
+  $('statTotal').textContent=`of ${total} task${total!==1?'s':''}`;
+  $('statStreak').textContent=streak;
+  $('statBest').textContent=best;
+  $('progressPct').textContent=pct+'%';
+  const fill=$('progressFill');
+  fill.style.width=pct+'%';
+  fill.classList.toggle('active',pct>0&&pct<100);
+  $('taskCount').textContent=`${total} task${total!==1?'s':''}`;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   RENDER: TASKS  (KEY FIX: autoH after appendChild)
+══════════════════════════════════════════════════════════════════════ */
+function renderTasks(){
+  const list=$('taskList'),empty=$('emptyState');
+  list.innerHTML='';
+  if(tasks.length===0){empty.classList.add('visible');return;}
+  empty.classList.remove('visible');
+  tasks.forEach(t=>{
+    const el=buildTask(t);
+    list.appendChild(el);
+    // autoH AFTER element is in DOM so scrollHeight is real
+    autoH(el.querySelector('.task-text'));
+  });
+}
+
+function buildTask(task){
+  const div=document.createElement('div');
+  div.className='task-item'+(checked[task.id]?' completed':'');
+  div.dataset.id=task.id;
+
+  div.innerHTML=`
+    <div class="drag-handle">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="currentColor">
+        <rect x="1.5" y="1.5" width="2" height="2" rx="1"/>
+        <rect x="5.5" y="1.5" width="2" height="2" rx="1"/>
+        <rect x="9.5" y="1.5" width="2" height="2" rx="1"/>
+        <rect x="1.5" y="5.5" width="2" height="2" rx="1"/>
+        <rect x="5.5" y="5.5" width="2" height="2" rx="1"/>
+        <rect x="9.5" y="5.5" width="2" height="2" rx="1"/>
+        <rect x="1.5" y="9.5" width="2" height="2" rx="1"/>
+        <rect x="5.5" y="9.5" width="2" height="2" rx="1"/>
+        <rect x="9.5" y="9.5" width="2" height="2" rx="1"/>
+      </svg>
+    </div>
+    <label class="cb-wrap">
+      <input type="checkbox" ${checked[task.id]?'checked':''}>
+      <div class="cb-box">
+        <svg class="cb-check" width="11" height="9" viewBox="0 0 11 9" fill="none">
+          <path d="M1 4.5L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </label>
+    <textarea class="task-text" rows="1" spellcheck="false"></textarea>
+    <button class="del-btn" title="Delete">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+        <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+    </button>`;
+
+  /* Set value safely — never via innerHTML */
+  const ta=div.querySelector('.task-text');
+  ta.value=task.text;
+
+  div.querySelector('input').addEventListener('change',e=>toggleTask(task.id,e.target.checked,div));
+  ta.addEventListener('input',()=>{task.text=ta.value;autoH(ta);save();});
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ta.blur();}});
+  div.querySelector('.del-btn').addEventListener('click',()=>removeTask(task.id,div));
+  initTaskDrag(div);
+  return div;
+}
+
+function toggleTask(id,val,div){
+  checked[id]=val;
+  div.classList.toggle('completed',val);
+  if(val)burst(div,['#5b4fcf','#17956a','#c96a00','#e05de0','#e04545','#4da6ff']);
+  save(); maybeAwardStreak();
+  renderStats(); renderStreak(); renderCompletion();
+}
+
+function removeTask(id,div){
+  div.classList.add('removing');
+  div.addEventListener('animationend',()=>{
+    tasks=tasks.filter(t=>t.id!==id);
+    delete checked[id];
+    save(); render();
+  },{once:true});
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   RENDER: STREAK / COMPLETION
+══════════════════════════════════════════════════════════════════════ */
+function renderStreak(){
+  $('streakNum').textContent=streak;
+  const card=$('streakCard'),badge=$('streakBadge');
+  const tiers=[[30,'🏆 Legend',true],[14,'🔥 On Fire',true],[7,'⚡ Unstoppable',true],[3,'🌟 Building',false],[1,'✨ Started',false],[0,'Start',false]];
+  for(const [n,lbl,hot] of tiers){
+    if(streak>=n){badge.textContent=lbl;card.classList.toggle('hot',hot);break;}
+  }
+}
+function renderCompletion(){$('doneBanner').classList.toggle('visible',isComplete())}
+
+/* ══════════════════════════════════════════════════════════════════════
+   RENDER: GOALS  — filtered by viewCat
+══════════════════════════════════════════════════════════════════════ */
+const CATS=['Personal','Health','Career','Finance','Learning'];
+
+function renderGoals(){
+  const list=$('goalList'), empty=$('goalEmpty');
+  list.innerHTML='';
+
+  // Header stats — always across ALL goals
+  const total=goals.length, done=goals.filter(g=>g.done).length;
+  const pct=total===0?0:Math.round((done/total)*100);
+  $('goalsDone').textContent=done;
+  $('goalsLabel').textContent=`of ${total} achieved`;
+  $('goalsProgressFill').style.width=pct+'%';
+
+  // Update per-category counts on filter tabs
+  const allCount=goals.length;
+  const idEl=id=>document.getElementById(id);
+  if(idEl('gfc-All')) idEl('gfc-All').textContent=allCount;
+  CATS.forEach(c=>{
+    const el=idEl('gfc-'+c);
+    if(el) el.textContent=goals.filter(g=>g.category===c).length;
+  });
+
+  // Filter the list
+  const filtered = viewCat==='All' ? goals : goals.filter(g=>g.category===viewCat);
+
+  if(filtered.length===0){
+    empty.classList.add('visible');
+  } else {
+    empty.classList.remove('visible');
+    filtered.forEach(g=>{
+      const div=document.createElement('div');
+      div.className='goal-item'+(g.done?' completed':'');
+      div.dataset.id=g.id;
+
+      div.innerHTML=`
+        <label class="gcb-wrap">
+          <input type="checkbox" ${g.done?'checked':''}>
+          <div class="gcb-box">
+            <svg class="gcb-check" width="10" height="8" viewBox="0 0 10 8" fill="none">
+              <path d="M1 4L3.5 6.5L9 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </label>
+        <div class="goal-content">
+          <textarea class="goal-text" rows="1" spellcheck="false"></textarea>
+          <div class="goal-meta-row">
+            <span class="goal-category"></span>
+            <span class="goal-date">
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                <rect x="1" y="1.5" width="8" height="7.5" rx="1.5" stroke="currentColor" stroke-width="1.2"/>
+                <path d="M3 1v1.5M7 1v1.5M1 4h8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+              </svg>
+              ${fmtDate(g.created)}
+            </span>
+          </div>
+        </div>
+        <div class="goal-actions">
+          <button class="goal-del-btn" title="Delete">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+              <path d="M2 2l9 9M11 2L2 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>`;
+
+      const ta=div.querySelector('.goal-text');
+      ta.value=g.text;
+      div.querySelector('.goal-category').textContent=g.category||'Personal';
+
+      list.appendChild(div);
+      autoH(ta);
+
+      div.querySelector('input').addEventListener('change',e=>toggleGoal(g.id,e.target.checked,div));
+      ta.addEventListener('input',()=>{g.text=ta.value;autoH(ta);save();});
+      ta.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ta.blur();}});
+      div.querySelector('.goal-del-btn').addEventListener('click',()=>removeGoal(g.id,div));
+    });
+  }
+}
+
+function toggleGoal(id,val,div){
+  const g=goals.find(x=>x.id===id);
+  if(!g)return;
+  g.done=val;
+  div.classList.toggle('completed',val);
+  if(val)burst(div,['#1d6fce','#17956a','#5b4fcf','#c96a00','#e05de0']);
+  save(); renderGoals();
+}
+
+function removeGoal(id,div){
+  div.classList.add('removing');
+  div.addEventListener('animationend',()=>{
+    goals=goals.filter(g=>g.id!==id);
+    save(); renderGoals();
+  },{once:true});
+}
+
+function addGoal(text){
+  text=text.trim(); if(!text)return;
+  const id='g_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
+  goals.push({id,text,done:false,category:selectedCat,created:todayKey()});
+  save();
+  // Switch view to the newly added category so user sees it immediately
+  viewCat=selectedCat;
+  document.querySelectorAll('.gf-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.filter===viewCat);
+  });
+  renderGoals();
+  $('addGoalInput').value='';
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   FILTER TABS — switch viewCat and re-render goal list
+══════════════════════════════════════════════════════════════════════ */
+document.querySelectorAll('.gf-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    viewCat=btn.dataset.filter;
+    document.querySelectorAll('.gf-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    renderGoals();
+  });
+});
+
+/* ══════════════════════════════════════════════════════════════════════
+   ADD-CATEGORY PICKER — sets selectedCat (used when adding a goal)
+══════════════════════════════════════════════════════════════════════ */
+document.querySelectorAll('.cat-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    selectedCat=btn.dataset.cat;
+    document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+/* ══════════════════════════════════════════════════════════════════════
+   ADD TASK / ADD GOAL EVENTS
+══════════════════════════════════════════════════════════════════════ */
+$('addBtn').addEventListener('click',()=>addTask($('addInput').value));
+$('addInput').addEventListener('keydown',e=>{if(e.key==='Enter')addTask(e.target.value);});
+$('addGoalBtn').addEventListener('click',()=>addGoal($('addGoalInput').value));
+$('addGoalInput').addEventListener('keydown',e=>{if(e.key==='Enter')addGoal(e.target.value);});
+
+function addTask(text){
+  text=text.trim(); if(!text)return;
+  const id='t_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
+  tasks.push({id,text}); checked[id]=false;
+  save(); render(); $('addInput').value='';
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   CONFETTI BURST
+══════════════════════════════════════════════════════════════════════ */
+function burst(el,cols){
+  const r=el.getBoundingClientRect(),cx=r.left+22,cy=r.top+r.height/2;
+  for(let i=0;i<10;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    p.style.cssText=`left:${cx+(Math.random()-.5)*30}px;top:${cy+(Math.random()-.5)*16}px;background:${cols[i%cols.length]};animation-delay:${i*.04}s`;
+    document.body.appendChild(p);setTimeout(()=>p.remove(),1100);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   DRAG TO REORDER (tasks only)
+══════════════════════════════════════════════════════════════════════ */
+let dragSrc=null;
+function initTaskDrag(item){
+  item.setAttribute('draggable',true);
+  item.addEventListener('dragstart',e=>{dragSrc=item;setTimeout(()=>item.classList.add('dragging'),0);e.dataTransfer.effectAllowed='move';});
+  item.addEventListener('dragend',()=>{item.classList.remove('dragging');dragSrc=null;document.querySelectorAll('.task-item').forEach(el=>el.classList.remove('drag-over'));});
+  item.addEventListener('dragover',e=>{e.preventDefault();if(item!==dragSrc)item.classList.add('drag-over');});
+  item.addEventListener('dragleave',()=>item.classList.remove('drag-over'));
+  item.addEventListener('drop',e=>{
+    e.preventDefault();item.classList.remove('drag-over');
+    if(!dragSrc||dragSrc===item)return;
+    const si=tasks.findIndex(t=>t.id===dragSrc.dataset.id);
+    const di=tasks.findIndex(t=>t.id===item.dataset.id);
+    if(si<0||di<0)return;
+    const[m]=tasks.splice(si,1);tasks.splice(di,0,m);
+    save(); renderTasks();
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   MASTER RENDER
+══════════════════════════════════════════════════════════════════════ */
+function render(){
+  renderHeader();
+  renderStats();
+  renderTasks();
+  renderStreak();
+  renderCompletion();
+  renderGoals();
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   LOADING SCREEN → APP REVEAL
+══════════════════════════════════════════════════════════════════════ */
+load();
+render();
+
+// Reveal app after loader animation (~3 s)
+setTimeout(()=>{
+  $('loader').classList.add('hidden');
+  $('app').classList.add('visible');
+},2900);
+
+// Auto-reset check at midnight
+setInterval(()=>{
+  if(localStorage.getItem(K.DATE)!==todayKey()){load();render();}
+},60000);
+</script>
+</body>
+</html>
